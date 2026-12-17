@@ -2342,16 +2342,17 @@ struct TileView: View {
             SystemStatusService.shared.openInActivityMonitor()
         case .nowPlaying:
             let source = nowPlayingSourceBundleIdentifier(for: widget)
-            // The 1x layout has no buttons (it shows a play/pause glyph on
-            // hover), so a click there still toggles playback. Wider layouts
-            // have their own controls, which handle their clicks themselves;
-            // a click anywhere else opens the player app.
-            if renderedWidgetSpan(for: widget.effectiveSpan) == .one {
+            // The widget's own buttons handle their clicks; this is a click
+            // anywhere else on it.
+            switch NowPlayingWidgetSettings.clickAction(for: widget.settings) {
+            case .openApp:
+                if let player = mediaPlayback.playerBundleIdentifier(for: source) {
+                    WorkspaceService.shared.activateOrOpen(bundleIdentifier: player)
+                }
+            case .playPause:
                 Task {
                     await mediaPlayback.togglePlayPause(for: source)
                 }
-            } else if let player = mediaPlayback.playerBundleIdentifier(for: source) {
-                WorkspaceService.shared.activateOrOpen(bundleIdentifier: player)
             }
         case .weather:
             WeatherService.shared.openInWeatherApp()
