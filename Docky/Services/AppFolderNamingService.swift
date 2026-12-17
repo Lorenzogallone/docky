@@ -5,7 +5,7 @@
 
 import Foundation
 
-#if canImport(FoundationModels)
+#if canImport(FoundationModels) && !DOCKY_CLI_BUILD
 import FoundationModels
 
 @available(macOS 26.0, *)
@@ -71,7 +71,7 @@ final class AppFolderNamingService {
             return fallback
         }
 
-#if canImport(FoundationModels)
+#if canImport(FoundationModels) && !DOCKY_CLI_BUILD
         let model = SystemLanguageModel.default
         guard case .available = model.availability else {
             return fallback

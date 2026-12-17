@@ -6,7 +6,7 @@
 import AppKit
 import Foundation
 
-#if canImport(FoundationModels)
+#if canImport(FoundationModels) && !DOCKY_CLI_BUILD
 import FoundationModels
 
 @available(macOS 26.0, *)
@@ -149,7 +149,7 @@ final class PinnedDockSmartOrganizerService {
         availableWidgets: [AvailableWidget],
         existingItems: [PinnedTileItem]
     ) async -> [SuggestedItem] {
-        #if canImport(FoundationModels)
+        #if canImport(FoundationModels) && !DOCKY_CLI_BUILD
         let model = SystemLanguageModel.default
         if case .available = model.availability {
             let progressToken = SmartOrganizeProgressService.shared.begin()
@@ -222,7 +222,7 @@ final class PinnedDockSmartOrganizerService {
         return heuristicSuggestedItems(apps: apps, availableWidgets: availableWidgets, existingItems: existingItems)
     }
 
-    #if canImport(FoundationModels)
+    #if canImport(FoundationModels) && !DOCKY_CLI_BUILD
     private func mapSuggestedItem(_ item: SmartPinnedLayoutSuggestionItem) -> SuggestedItem? {
         switch item.kind.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() {
         case "app":

@@ -2,113 +2,32 @@
 //  AppUpdateService.swift
 //  Docky
 //
+//  Fork build: Sparkle is disabled so an upstream update cannot replace
+//  this build with one that lacks the fork's fixes. The service keeps its
+//  public surface so the settings UI and menu still compile; update
+//  checks open the fork's releases page instead.
+//
 
+import AppKit
 import Combine
 import Foundation
-import Sparkle
-
-private final class AppUpdateFeedDelegate: NSObject, SPUUpdaterDelegate {
-    let fallbackFeedURLString: String
-
-    init(fallbackFeedURLString: String) {
-        self.fallbackFeedURLString = fallbackFeedURLString
-    }
-
-    func feedURLString(for updater: SPUUpdater) -> String? {
-        if let feedURL = Bundle.main.object(forInfoDictionaryKey: "SUFeedURL") as? String,
-           !feedURL.isEmpty {
-            return feedURL
-        }
-
-        return fallbackFeedURLString
-    }
-}
 
 final class AppUpdateService: ObservableObject {
     static let shared = AppUpdateService()
-    static let feedURLString = "https://getdocky.com/releases/appcast.xml"
+    static let feedURLString = "https://github.com/Lorenzogallone/docky/releases"
 
-    @Published private(set) var canCheckForUpdates: Bool
-    @Published var automaticallyChecksForUpdates: Bool {
-        didSet {
-            guard automaticallyChecksForUpdates != oldValue else { return }
-            updater.automaticallyChecksForUpdates = automaticallyChecksForUpdates
-        }
-    }
+    @Published private(set) var canCheckForUpdates: Bool = true
+    @Published var automaticallyChecksForUpdates: Bool = false
+    @Published var automaticallyDownloadsUpdates: Bool = false
+    @Published var updateCheckInterval: TimeInterval = 86_400
 
-    @Published var automaticallyDownloadsUpdates: Bool {
-        didSet {
-            guard automaticallyDownloadsUpdates != oldValue else { return }
-            updater.automaticallyDownloadsUpdates = automaticallyDownloadsUpdates
-        }
-    }
-
-    @Published var updateCheckInterval: TimeInterval {
-        didSet {
-            guard updateCheckInterval != oldValue else { return }
-            updater.updateCheckInterval = updateCheckInterval
-        }
-    }
-
-    let updaterController: SPUStandardUpdaterController
-    private let feedDelegate: AppUpdateFeedDelegate
-
-    private var updater: SPUUpdater {
-        updaterController.updater
-    }
-
-    private var cancellables = Set<AnyCancellable>()
-
-    private init() {
-        feedDelegate = AppUpdateFeedDelegate(fallbackFeedURLString: Self.feedURLString)
-
-        updaterController = SPUStandardUpdaterController(
-            startingUpdater: true,
-            updaterDelegate: feedDelegate,
-            userDriverDelegate: nil
-        )
-
-        let updater = updaterController.updater
-        canCheckForUpdates = updater.canCheckForUpdates
-        automaticallyChecksForUpdates = updater.automaticallyChecksForUpdates
-        automaticallyDownloadsUpdates = updater.automaticallyDownloadsUpdates
-        updateCheckInterval = updater.updateCheckInterval
-
-        updater.publisher(for: \.canCheckForUpdates)
-            .receive(on: RunLoop.main)
-            .sink { [weak self] canCheckForUpdates in
-                self?.canCheckForUpdates = canCheckForUpdates
-            }
-            .store(in: &cancellables)
-
-        updater.publisher(for: \.automaticallyChecksForUpdates)
-            .receive(on: RunLoop.main)
-            .sink { [weak self] automaticallyChecksForUpdates in
-                self?.automaticallyChecksForUpdates = automaticallyChecksForUpdates
-            }
-            .store(in: &cancellables)
-
-        updater.publisher(for: \.automaticallyDownloadsUpdates)
-            .receive(on: RunLoop.main)
-            .sink { [weak self] automaticallyDownloadsUpdates in
-                self?.automaticallyDownloadsUpdates = automaticallyDownloadsUpdates
-            }
-            .store(in: &cancellables)
-
-        updater.publisher(for: \.updateCheckInterval)
-            .receive(on: RunLoop.main)
-            .sink { [weak self] updateCheckInterval in
-                self?.updateCheckInterval = updateCheckInterval
-            }
-            .store(in: &cancellables)
-    }
+    private init() {}
 
     func checkForUpdates() {
-        updater.checkForUpdates()
+        if let url = URL(string: Self.feedURLString) {
+            NSWorkspace.shared.open(url)
+        }
     }
 
-    func checkForUpdatesInBackground() {
-        guard automaticallyChecksForUpdates, canCheckForUpdates else { return }
-        updater.checkForUpdatesInBackground()
-    }
+    func checkForUpdatesInBackground() {}
 }

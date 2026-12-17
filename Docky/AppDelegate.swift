@@ -9,7 +9,6 @@ import ApplicationServices
 import Cocoa
 
 import Combine
-import Sparkle
 import UniformTypeIdentifiers
 
 @main

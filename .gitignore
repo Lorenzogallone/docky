@@ -10,3 +10,4 @@ DerivedData/
 # Python
 __pycache__/
 *.pyc
+build-cli/
