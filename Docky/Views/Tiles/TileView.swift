@@ -2341,8 +2341,17 @@ struct TileView: View {
         case .systemStatus:
             SystemStatusService.shared.openInActivityMonitor()
         case .nowPlaying:
-            Task {
-                await mediaPlayback.togglePlayPause(for: widget.ownerBundleIdentifier)
+            let source = nowPlayingSourceBundleIdentifier(for: widget)
+            // The 1x layout has no buttons (it shows a play/pause glyph on
+            // hover), so a click there still toggles playback. Wider layouts
+            // have their own controls, which handle their clicks themselves;
+            // a click anywhere else opens the player app.
+            if renderedWidgetSpan(for: widget.effectiveSpan) == .one {
+                Task {
+                    await mediaPlayback.togglePlayPause(for: source)
+                }
+            } else if let player = mediaPlayback.playerBundleIdentifier(for: source) {
+                WorkspaceService.shared.activateOrOpen(bundleIdentifier: player)
             }
         case .weather:
             WeatherService.shared.openInWeatherApp()
@@ -2366,6 +2375,16 @@ struct TileView: View {
         case .external:
             break
         }
+    }
+
+    /// Media app a Now Playing widget follows: the per-widget pick, else
+    /// the owner id (the generic placeholder means "whatever is playing").
+    private func nowPlayingSourceBundleIdentifier(for widget: WidgetTile) -> String {
+        if let configured = widget.settings.string(NowPlayingWidgetSettings.appBundleIdentifierKey),
+           !configured.isEmpty {
+            return configured
+        }
+        return widget.ownerBundleIdentifier
     }
 
     private func spanTitle(for span: TileSpan) -> String {

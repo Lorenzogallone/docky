@@ -57,9 +57,12 @@ struct BatteriesWidgetTileView: View {
 
     /// Rings with their labels when there's room; when larger widget text
     /// no longer fits, the labels go and the rings alone show the levels.
+    /// The percentage sits inside each ring. With several devices a small
+    /// device glyph under each ring tells them apart; it goes first when
+    /// larger widget text no longer fits.
     private func indicatorStrip(devices: [BatteryDeviceSnapshot], layout: LayoutMetrics) -> some View {
         ViewThatFits(in: .vertical) {
-            indicatorRow(devices: devices, layout: layout, showsLabels: true)
+            indicatorRow(devices: devices, layout: layout, showsLabels: devices.count > 1)
             indicatorRow(devices: devices, layout: layout, showsLabels: false)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -69,7 +72,6 @@ struct BatteriesWidgetTileView: View {
         HStack(alignment: .center, spacing: layout.contentGap) {
             ForEach(devices) { device in
                 batteryIndicator(device: device, layout: layout, showsLabel: showsLabels)
-                    .offset(y: 2)
             }
         }
         .padding(layout.contentPadding)
@@ -93,9 +95,13 @@ struct BatteriesWidgetTileView: View {
                     .fill(Color.primary.opacity(0.06))
                     .padding(layout.ringWidth + 1)
 
-                Image(systemName: centerSymbolName(for: device))
-                    .font(.system(size: layout.iconSize, weight: .semibold))
-                    .foregroundStyle(Color.primary.opacity(0.9))
+                Text(primaryPercentageText(for: device))
+                    .font(.system(size: layout.percentageFontSize, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(Color.primary.opacity(0.98))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+                    .padding(.horizontal, layout.ringWidth + 2)
             }
             .overlay(alignment: .topTrailing) {
                 if device.isCharging {
@@ -114,18 +120,9 @@ struct BatteriesWidgetTileView: View {
             .frame(width: layout.circleDiameter, height: layout.circleDiameter)
 
             if showsLabel {
-                HStack(spacing: 3) {
-                    if device.isCharging {
-                        Image(systemName: "bolt.fill")
-                            .font(.system(size: layout.boltSize * textScale, weight: .bold))
-                            .foregroundStyle(Color(nsColor: accentColor(for: device)))
-                    }
-
-                    Text(primaryPercentageText(for: device))
-                        .font(.system(size: layout.percentageFontSize, weight: .bold, design: .rounded))
-                        .foregroundStyle(Color.primary.opacity(0.98))
-                        .lineLimit(1)
-                }
+                Image(systemName: centerSymbolName(for: device))
+                    .font(.system(size: layout.iconSize, weight: .semibold))
+                    .foregroundStyle(Color.primary.opacity(0.75))
             }
         }
         .frame(maxWidth: .infinity, alignment: .center)
@@ -230,7 +227,8 @@ struct BatteriesWidgetTileView: View {
         let availableWidth = max(0, width - contentPadding * 2)
         let availableHeight = max(0, height - contentPadding * 2)
         let widthBasedCircle = (availableWidth - CGFloat(max(0, visibleDeviceCount - 1)) * contentGap) / CGFloat(max(1, visibleDeviceCount))
-        let maxCircleByHeight = availableHeight * (renderedSpan == .one ? 0.6 : 0.52)
+        let showsDeviceGlyphs = visibleDeviceCount > 1
+        let maxCircleByHeight = availableHeight * (showsDeviceGlyphs ? 0.68 : 1)
         let circleDiameter = max(0, min(widthBasedCircle, maxCircleByHeight))
 
         return LayoutMetrics(
@@ -242,7 +240,8 @@ struct BatteriesWidgetTileView: View {
             captionFontSize: min(circleDiameter * 0.252, 15.4) * textScale,
             titleFontSize: min(minSide * 0.238, renderedSpan == .one ? 19.6 : 22.4) * textScale,
             detailFontSize: min(minSide * 0.168, 18.2) * textScale,
-            percentageFontSize: min(circleDiameter * 0.336, renderedSpan == .three ? 16.8 : 19.6) * textScale,
+            // Sized to sit inside the ring; `minimumScaleFactor` covers "100%".
+            percentageFontSize: min(circleDiameter * 0.3, 22) * textScale,
             circleDiameter: circleDiameter,
             ringWidth: min(circleDiameter * 0.1, 7),
             // Follows the text size, capped so the symbol stays inside the ring.
